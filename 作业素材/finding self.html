@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寻找自我</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+SC:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cold: rgba(20, 40, 80, 0.35);
+    --warm: rgba(80, 40, 10, 0.25);
+    --neutral: rgba(0,0,0,0);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'Noto Serif SC', serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* custom cursor */
+  .cursor {
+    position: fixed;
+    width: 8px; height: 8px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.1s, opacity 0.3s;
+  }
+
+  /* film grain overlay */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+    animation: grain-shift 0.5s steps(1) infinite;
+  }
+  @keyframes grain-shift {
+    0%   { background-position: 0 0; }
+    20%  { background-position: -40px 20px; }
+    40%  { background-position: 20px -30px; }
+    60%  { background-position: -60px 10px; }
+    80%  { background-position: 30px -50px; }
+    100% { background-position: -20px 40px; }
+  }
+
+  /* vignette */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.75) 100%);
+  }
+
+  /* letterbox bars */
+  .letterbox-top, .letterbox-bottom {
+    position: fixed;
+    left: 0; right: 0;
+    height: 6vh;
+    background: #000;
+    z-index: 98;
+    pointer-events: none;
+  }
+  .letterbox-top { top: 0; }
+  .letterbox-bottom { bottom: 0; }
+
+  /* progress bar */
+  .progress-bar {
+    position: fixed;
+    top: 6vh;
+    left: 0;
+    height: 1px;
+    background: rgba(255,255,255,0.4);
+    z-index: 97;
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+
+  /* chapter counter */
+  .chapter-counter {
+    position: fixed;
+    bottom: 8vh;
+    right: 2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 0.1em;
+    z-index: 97;
+  }
+
+  /* ======= OPENING TITLE ======= */
+  .opening {
+    position: relative;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .opening-bg {
+    position: absolute;
+    inset: 0;
+    background: #000;
+  }
+  .opening-line {
+    width: 40px;
+    height: 1px;
+    background: rgba(255,255,255,0.4);
+    margin-bottom: 2rem;
+    animation: line-in 1.5s ease forwards;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  @keyframes line-in { to { transform: scaleX(1); } }
+  .opening-subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: rgba(255,255,255,0.35);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fade-up 1s 0.5s ease forwards;
+  }
+  .opening-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    font-weight: 300;
+    letter-spacing: 0.5em;
+    color: #fff;
+    opacity: 0;
+    animation: fade-up 1.2s 0.8s ease forwards;
+  }
+  .opening-en {
+    font-family: 'EB Garamond', serif;
+    font-style: italic;
+    font-size: clamp(0.9rem, 2vw, 1.2rem);
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 0.15em;
+    margin-top: 1.5rem;
+    opacity: 0;
+    animation: fade-up 1s 1.2s ease forwards;
+  }
+  .scroll-hint {
+    position: absolute;
+    bottom: 10vh;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.25);
+    animation: fade-up 1s 2s ease forwards, pulse 2s 3s ease infinite;
+    opacity: 0;
+  }
+  @keyframes pulse { 0%,100%{opacity:0.25} 50%{opacity:0.5} }
+
+  /* ======= CHAPTER CARD ======= */
+  .chapter-card {
+    height: 45vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .chapter-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.4em;
+    color: rgba(255,255,255,0.25);
+    margin-bottom: 1rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.8s, transform 0.8s;
+  }
+  .chapter-title-zh {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(1.2rem, 3vw, 2rem);
+    font-weight: 300;
+    letter-spacing: 0.4em;
+    color: rgba(255,255,255,0.85);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.8s 0.15s, transform 0.8s 0.15s;
+  }
+  .chapter-title-en {
+    font-family: 'EB Garamond', serif;
+    font-style: italic;
+    font-size: clamp(0.75rem, 1.5vw, 0.95rem);
+    color: rgba(255,255,255,0.2);
+    letter-spacing: 0.1em;
+    margin-top: 0.75rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.8s 0.3s, transform 0.8s 0.3s;
+  }
+  .chapter-divider {
+    width: 0;
+    height: 1px;
+    background: rgba(255,255,255,0.15);
+    margin-top: 1.5rem;
+    transition: width 1s 0.4s ease;
+  }
+  .chapter-card.visible .chapter-number,
+  .chapter-card.visible .chapter-title-zh,
+  .chapter-card.visible .chapter-title-en {
+    opacity: 1; transform: translateY(0);
+  }
+  .chapter-card.visible .chapter-divider { width: 60px; }
+
+  /* ======= SHOT SECTION ======= */
+  .shot {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* image container */
+  .shot-image {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .shot-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.05);
+    transition: transform 8s ease;
+    display: block;
+  }
+  .shot.visible .shot-image img { transform: scale(1); }
+
+  /* placeholder when no image */
+  .shot-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .placeholder-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: rgba(255,255,255,0.15);
+    letter-spacing: 0.2em;
+  }
+  .placeholder-label {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 13px;
+    color: rgba(255,255,255,0.12);
+    letter-spacing: 0.2em;
+  }
+
+  /* color temperature overlay */
+  .shot-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: background 1s ease;
+  }
+  .cold-tint .shot-overlay  { background: rgba(20,40,100,0.3); }
+  .warm-tint .shot-overlay  { background: rgba(80,40,5,0.2); }
+  .dark-tint .shot-overlay  { background: rgba(0,0,0,0.5); }
+
+  /* bottom gradient for caption legibility */
+  .shot-gradient {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 50%;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* caption */
+  .shot-caption {
+    position: absolute;
+    bottom: 10vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(700px, 80vw);
+    text-align: center;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.8s 0.3s ease;
+  }
+  .shot.visible .shot-caption { opacity: 1; }
+
+  .caption-text {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(0.9rem, 1.8vw, 1.1rem);
+    font-weight: 300;
+    line-height: 2;
+    color: rgba(255,255,255,0.88);
+    text-shadow: 0 1px 20px rgba(0,0,0,0.8);
+    letter-spacing: 0.05em;
+  }
+  .caption-text .break { display: block; margin-top: 0.5em; }
+  .caption-line {
+    width: 24px;
+    height: 1px;
+    background: rgba(255,255,255,0.3);
+    margin: 0.75rem auto 0;
+    opacity: 0;
+    transition: opacity 0.8s 0.8s;
+  }
+  .shot.visible .caption-line { opacity: 1; }
+
+  /* lens label */
+  .lens-label {
+    position: absolute;
+    top: 9vh;
+    left: 2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.2);
+    opacity: 0;
+    transition: opacity 0.6s 0.5s;
+    text-transform: uppercase;
+  }
+  .shot.visible .lens-label { opacity: 1; }
+
+  /* shot number */
+  .shot-num {
+    position: absolute;
+    top: 9vh;
+    right: 2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: rgba(255,255,255,0.15);
+    opacity: 0;
+    transition: opacity 0.6s 0.6s;
+  }
+  .shot.visible .shot-num { opacity: 1; }
+
+  /* ======= SPECIAL SHOTS ======= */
+
+  /* Shot 4: freeze frame — extra caption reveal */
+  .shot-4 .caption-text .part2 {
+    display: block;
+    margin-top: 0.8em;
+    opacity: 0;
+    transition: opacity 0.8s 1.4s;
+  }
+  .shot-4.visible .caption-text .part2 { opacity: 1; }
+
+  /* Shot 12: star shot — golden border glow */
+  .shot-12 .shot-gradient {
+    height: 60%;
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%);
+  }
+  .shot-12 .caption-text {
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    font-weight: 400;
+  }
+
+  /* Shot 14: single composite image, full bleed */
+  .shot-14 .shot-image {
+    display: block;
+  }
+  .split-divider {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: rgba(255,255,255,0.15);
+    z-index: 5;
+  }
+  .split-label-left, .split-label-right {
+    position: absolute;
+    top: 12vh;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.25);
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 0.8s 0.8s;
+  }
+  .split-label-left { left: 2rem; }
+  .split-label-right { right: 2rem; }
+  .shot-14.visible .split-label-left,
+  .shot-14.visible .split-label-right { opacity: 1; }
+
+  /* Shot 13: two-line caption staggered */
+  .shot-13 .caption-text .line2 {
+    display: block;
+    margin-top: 0.6em;
+    opacity: 0;
+    transition: opacity 0.8s 1.2s;
+  }
+  .shot-13.visible .caption-text .line2 { opacity: 1; }
+
+  /* ======= ENDING ======= */
+  .ending {
+    position: relative;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #000;
+  }
+  .ending-content {
+    text-align: center;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 1.2s, transform 1.2s;
+  }
+  .ending.visible .ending-content { opacity: 1; transform: translateY(0); }
+  .ending-title {
+    font-family: 'EB Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.2em;
+  }
+  .ending-zh {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(0.8rem, 1.5vw, 1rem);
+    font-weight: 300;
+    color: rgba(255,255,255,0.25);
+    letter-spacing: 0.4em;
+    margin-top: 1rem;
+  }
+  .ending-line {
+    width: 40px; height: 1px;
+    background: rgba(255,255,255,0.2);
+    margin: 1.5rem auto;
+  }
+  .ending-note {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: rgba(255,255,255,0.15);
+    letter-spacing: 0.2em;
+    line-height: 2;
+  }
+  /* white fade out overlay */
+  .fade-to-white {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ======= INTRO OVERLAY ======= */
+  .intro-overlay {
+    position: fixed; inset: 0; background: #000; z-index: 500;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: opacity 1.4s ease;
+  }
+  .intro-overlay.hidden { opacity: 0; pointer-events: none; }
+  .intro-logo {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    letter-spacing: 0.4em; color: rgba(255,255,255,0.18);
+    text-transform: uppercase; margin-bottom: 3rem;
+  }
+  .intro-main {
+    font-family: 'Noto Serif SC', serif; font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 300; letter-spacing: 0.6em; color: #fff; margin-bottom: 0.6rem;
+  }
+  .intro-sub {
+    font-family: 'EB Garamond', serif; font-style: italic;
+    font-size: clamp(0.85rem, 1.5vw, 1rem); color: rgba(255,255,255,0.22);
+    letter-spacing: 0.2em; margin-bottom: 4.5rem;
+  }
+  .intro-btn { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; animation: pulse-slow 2.5s ease infinite; }
+  .intro-ring {
+    width: 52px; height: 52px; border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  }
+  .intro-ring svg { opacity: 0.55; }
+  .intro-hint {
+    font-family: 'Space Mono', monospace; font-size: 8px;
+    letter-spacing: 0.3em; color: rgba(255,255,255,0.25); text-transform: uppercase;
+  }
+  @keyframes pulse-slow { 0%,100%{opacity:0.55} 50%{opacity:1} }
+
+  /* music indicator */
+  .music-btn {
+    position: fixed; bottom: 8vh; left: 2rem; z-index: 97;
+    background: none; border: none; cursor: pointer;
+    display: flex; align-items: center; gap: 7px;
+    opacity: 0; transition: opacity 0.6s;
+  }
+  .music-btn.show { opacity: 1; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .bars span {
+    display: block; width: 2px; background: rgba(255,255,255,0.3); border-radius: 1px;
+    animation: bdance 0.7s ease infinite alternate;
+  }
+  .bars span:nth-child(1){height:5px;animation-delay:0s}
+  .bars span:nth-child(2){height:10px;animation-delay:0.12s}
+  .bars span:nth-child(3){height:7px;animation-delay:0.25s}
+  .bars span:nth-child(4){height:9px;animation-delay:0.08s}
+  .music-btn.muted .bars span { animation: none; height: 3px !important; }
+  @keyframes bdance { from{transform:scaleY(0.3)} to{transform:scaleY(1)} }
+  .music-lbl {
+    font-family: 'Space Mono', monospace; font-size: 8px;
+    letter-spacing: 0.15em; color: rgba(255,255,255,0.22);
+  }
+
+  /* Shot 15 cosmos 3-line stagger */
+  .shot-15 .caption-text { font-size: clamp(1.1rem, 2.2vw, 1.45rem); letter-spacing: 0.1em; line-height: 1.5; }
+  .shot-15 .caption-text .lb { display: block; margin-top: 0.6em; opacity: 0; transition: opacity 0.8s 1.1s; }
+  .shot-15 .caption-text .lc { display: block; margin-top: 0.6em; opacity: 0; transition: opacity 0.8s 2.2s; }
+  .shot-15.visible .caption-text .lb { opacity: 1; }
+  .shot-15.visible .caption-text .lc { opacity: 1; }
+
+  /* Shot 16 & 17 two-line stagger */
+  .shot-16 .caption-text .l2,.shot-17 .caption-text .l2 {
+    display: block; margin-top: 0.6em; opacity: 0; transition: opacity 0.8s 1.2s;
+  }
+  .shot-16.visible .caption-text .l2,.shot-17.visible .caption-text .l2 { opacity: 1; }
+
+  /* ======= QUOTE SECTION ======= */
+  .quote-section {
+    min-height: 100vh;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+  }
+  .quote-content {
+    max-width: 680px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 1.4s ease, transform 1.4s ease;
+  }
+  .quote-section.visible .quote-content {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .quote-mark {
+    font-family: 'EB Garamond', serif;
+    font-size: 6rem;
+    line-height: 0.6;
+    color: rgba(0,0,0,0.08);
+    margin-bottom: 2rem;
+    display: block;
+  }
+  .quote-text {
+    font-family: 'EB Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1.3rem, 2.8vw, 1.8rem);
+    font-weight: 400;
+    line-height: 1.8;
+    color: rgba(0,0,0,0.75);
+    letter-spacing: 0.02em;
+    margin-bottom: 2rem;
+  }
+  .quote-attr {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: rgba(0,0,0,0.3);
+    margin-bottom: 1.5rem;
+    text-transform: uppercase;
+  }
+  .quote-zh {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(0.8rem, 1.4vw, 0.95rem);
+    font-weight: 300;
+    color: rgba(0,0,0,0.35);
+    letter-spacing: 0.08em;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="grain"></div>
+<div class="vignette"></div>
+<div class="letterbox-top"></div>
+<div class="letterbox-bottom"></div>
+<div class="progress-bar" id="progress"></div>
+<div class="chapter-counter" id="chapterCounter">CH 01 / 06</div>
+<div class="fade-to-white" id="fadeWhite"></div>
+
+<!-- background music -->
+<audio id="bgm" loop preload="auto">
+  <source src="Sparkle - Your Name. (Kimi no Na wa.) OST [Piano]  RADWIMPS.mp3" type="audio/mpeg">
+</audio>
+
+<!-- intro overlay -->
+<div class="intro-overlay" id="introOverlay">
+  <div class="intro-logo">A visual narrative · 2025</div>
+  <div class="intro-main">寻找自我</div>
+  <div class="intro-sub">Finding Myself</div>
+  <div class="intro-btn">
+    <div class="intro-ring">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <polygon points="5,3 13,8 5,13" fill="rgba(255,255,255,0.7)"/>
+      </svg>
+    </div>
+    <div class="intro-hint">点击开始 · click to begin</div>
+  </div>
+</div>
+
+<!-- music toggle -->
+<button class="music-btn" id="musicBtn" onclick="toggleMusic()">
+  <div class="bars">
+    <span></span><span></span><span></span><span></span>
+  </div>
+  <span class="music-lbl" id="musicLbl">Sparkle · RADWIMPS</span>
+</button>
+
+<!-- ===== OPENING ===== -->
+<section class="opening">
+  <div class="opening-bg"></div>
+  <div class="opening-line"></div>
+  <div class="opening-subtitle">A visual narrative · 2025</div>
+  <h1 class="opening-title">寻找自我</h1>
+  <p class="opening-en">Finding Myself</p>
+  <p class="scroll-hint">↓ &nbsp; scroll to begin</p>
+</section>
+
+<!-- ===== CHAPTER 1 ===== -->
+<div class="chapter-card" data-chapter="01">
+  <div class="chapter-number">CHAPTER 01</div>
+  <div class="chapter-title-zh">被琴键锁住的十五年</div>
+  <div class="chapter-title-en">Fifteen years behind the keys</div>
+  <div class="chapter-divider"></div>
+</div>
+
+<!-- Shot 1 -->
+<section class="shot cold-tint shot-1" data-shot="1">
+  <div class="shot-image">
+    <!-- 替换下面 src 为你的图片路径，例如 src="images/shot01.jpg" -->
+    <img src="图1.png" alt="shot1" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 01</div>
+      <div class="placeholder-label">俯拍大远景 · 钢琴前渺小的背影</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Aerial wide shot</div>
+  <div class="shot-num">01 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「那是2010年的夏天。别人在抓知了，我在抓节拍器。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 2 -->
+<section class="shot cold-tint shot-2" data-shot="2">
+  <div class="shot-image">
+    <img src="图2.png" alt="shot2" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 02</div>
+      <div class="placeholder-label">手部特写 · 紧绷手指与节拍器</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Extreme close-up</div>
+  <div class="shot-num">02 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「滴答，滴答。童年的每一秒都被精准切割，不允许丝毫错位。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 3 -->
+<section class="shot cold-tint shot-3" data-shot="3">
+  <div class="shot-image">
+    <img src="图3.png" alt="shot3" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 03</div>
+      <div class="placeholder-label">过肩视角 · 琴谱铁丝网与窗外自由</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Over-shoulder POV</div>
+  <div class="shot-num">03 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「那时候我不知道，这叫做：机会成本。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- ===== CHAPTER 2 ===== -->
+<div class="chapter-card" data-chapter="02">
+  <div class="chapter-number">CHAPTER 02</div>
+  <div class="chapter-title-zh">挣脱后，却弄丢了自己</div>
+  <div class="chapter-title-en">Free, yet lost</div>
+  <div class="chapter-divider"></div>
+</div>
+
+<!-- Shot 4 -->
+<section class="shot cold-tint shot-4" data-shot="4">
+  <div class="shot-image">
+    <img src="图4.png" alt="shot4" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 04</div>
+      <div class="placeholder-label">中景背影 · 琴盖合上的瞬间</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Medium shot</div>
+  <div class="shot-num">04 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">
+      「直到那一天，琴盖终于合上。我以为我会狂喜……」
+      <span class="part2">「……但当习惯了枷锁，自由反而成了一种失重。」</span>
+    </p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 5 -->
+<section class="shot cold-tint shot-5" data-shot="5">
+  <div class="shot-image">
+    <img src="图5.png" alt="shot5" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 05</div>
+      <div class="placeholder-label">POV俯拍 · 空白双手与白纸</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">POV · Looking down</div>
+  <div class="shot-num">05 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「没有了节拍器，我竟不知道人生的下一步，该落在哪一个键上。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- ===== CHAPTER 3 ===== -->
+<div class="chapter-card" data-chapter="03">
+  <div class="chapter-number">CHAPTER 03</div>
+  <div class="chapter-title-zh">一场漫无目的的寻找</div>
+  <div class="chapter-title-en">A purposeless search</div>
+  <div class="chapter-divider"></div>
+</div>
+
+<!-- Shot 6 -->
+<section class="shot cold-tint shot-6" data-shot="6">
+  <div class="shot-image">
+    <img src="图6.png" alt="shot6" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 06</div>
+      <div class="placeholder-label">九宫格拼贴 · 盲目抓取一切</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Flat lay collage</div>
+  <div class="shot-num">06 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「为了填补空白，我开始盲目地抓取一切。社团、比赛、证书……」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 7 -->
+<section class="shot cold-tint shot-7" data-shot="7">
+  <div class="shot-image">
+    <img src="图7.png" alt="shot7" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 07</div>
+      <div class="placeholder-label">拉焦背影 · 个体迷茫与身后洪流</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Pull focus</div>
+  <div class="shot-num">07 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「后来才发现，这不是我一个人的迷茫。在同质化的洪流里，人人都是找不到出口的分子。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- ===== CHAPTER 4 ===== -->
+<div class="chapter-card" data-chapter="04">
+  <div class="chapter-number">CHAPTER 04</div>
+  <div class="chapter-title-zh">跌撞的试错路</div>
+  <div class="chapter-title-en">Stumbling through rejection</div>
+  <div class="chapter-divider"></div>
+</div>
+
+<!-- Shot 8 -->
+<section class="shot dark-tint shot-8" data-shot="8">
+  <div class="shot-image">
+    <img src="图8.png" alt="shot8" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 08</div>
+      <div class="placeholder-label">侧脸剪影 · 屏幕冷光</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Side profile silhouette</div>
+  <div class="shot-num">08 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「当迷茫撞上秋招，现实给出的统一回复是——」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 9 -->
+<section class="shot dark-tint shot-9" data-shot="9">
+  <div class="shot-image">
+    <img src="图9.png" alt="shot9" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 09</div>
+      <div class="placeholder-label">信息流 · 拒信瀑布</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Information cascade</div>
+  <div class="shot-num">09 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「——你不匹配。在千万毕业生的洪流中，我只是一个不断收到拒信的分母。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 10 -->
+<section class="shot dark-tint shot-10" data-shot="10">
+  <div class="shot-image">
+    <img src="图10.png" alt="shot10" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 10</div>
+      <div class="placeholder-label">极远景 · 漆黑写字楼里的光点</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Extreme long shot</div>
+  <div class="shot-num">10 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「深夜的写字楼里，我连一盏属于自己的灯，都点不亮。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- ===== CHAPTER 5 ===== -->
+<div class="chapter-card" data-chapter="05">
+  <div class="chapter-number">CHAPTER 05</div>
+  <div class="chapter-title-zh">熟悉的「琴键」，彻底的觉醒</div>
+  <div class="chapter-title-en">The moment of awakening</div>
+  <div class="chapter-divider"></div>
+</div>
+
+<!-- Shot 11 -->
+<section class="shot dark-tint shot-11" data-shot="11">
+  <div class="shot-image">
+    <img src="图11.png" alt="shot11" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 11</div>
+      <div class="placeholder-label">蒙太奇无脸 · 大厂格子间日常</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Montage · overhead</div>
+  <div class="shot-num">11 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「为了上岸，我海投、面试、进大厂。我以为我终于走上了『正轨』。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 12 ★ -->
+<section class="shot dark-tint shot-12" data-shot="12">
+  <div class="shot-image">
+    <img src="图12.png" alt="shot12" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 12  ★</div>
+      <div class="placeholder-label">核心高光 · 键盘与钢琴键的视觉重叠</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Double exposure · close-up</div>
+  <div class="shot-num">12 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「直到某天深夜，看着毫无生气的报表，敲击键盘的声音……突然和童年的节拍器重合了。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 13 -->
+<section class="shot dark-tint shot-13" data-shot="13">
+  <div class="shot-image">
+    <img src="图13.png" alt="shot13" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 13</div>
+      <div class="placeholder-label">停下的双手 · 猛然抽离</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Freeze · hands lifted</div>
+  <div class="shot-num">13 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">
+      「那一刻，厌恶感击中了我。」
+      <span class="line2">「我只是换了一架电子钢琴——还在弹奏别人的曲子。」</span>
+    </p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- ===== CHAPTER 6 ===== -->
+<div class="chapter-card" data-chapter="06">
+  <div class="chapter-number">CHAPTER 06</div>
+  <div class="chapter-title-zh">与过去和解，走向属于自己的路</div>
+  <div class="chapter-title-en">Reconciliation &amp; beginning</div>
+  <div class="chapter-divider"></div>
+</div>
+
+<!-- Shot 14 (split screen - single composite image) -->
+<section class="shot warm-tint shot-14" data-shot="14">
+  <div class="shot-image">
+    <img src="图14.png" alt="shot14" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 14</div>
+      <div class="placeholder-label">分屏对比 · 童年琴键 vs 合上电脑</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="split-label-left">2010</div>
+  <div class="split-label-right">2025</div>
+  <div class="shot-num">14 / 15</div>
+  <div class="shot-caption">
+    <p class="caption-text">「这是我人生中第一次，主动合上别人递过来的『琴谱』。那一刻，方向不言自明。」</p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 16 -->
+<section class="shot warm-tint shot-16" data-shot="16">
+  <div class="shot-image">
+    <img src="图16.png" alt="shot16" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 16</div>
+      <div class="placeholder-label">极宽景背影 · 山顶户外旷野</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Extreme wide · golden hour</div>
+  <div class="shot-num">16 / 17</div>
+  <div class="shot-caption">
+    <p class="caption-text">
+      「我开始用脚丈量世界。
+      <span class="l2">不是因为它有用——而是因为每一步，都是我自己选的。」</span>
+    </p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 17 -->
+<section class="shot warm-tint shot-17" data-shot="17">
+  <div class="shot-image">
+    <img src="图17.png" alt="shot17" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 17</div>
+      <div class="placeholder-label">自媒体创作 · 举起手机拍摄</div>
+    </div>
+  </div>
+  <div class="shot-overlay"></div>
+  <div class="shot-gradient"></div>
+  <div class="lens-label">Close-up · creator POV</div>
+  <div class="shot-num">17 / 17</div>
+  <div class="shot-caption">
+    <p class="caption-text">
+      「我喜欢自媒体，因为它是这世上少有的——
+      <span class="l2">你真实地表达，就有人真实地回应。」</span>
+    </p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- Shot 15 (cosmos finale) -->
+<section class="shot shot-15" data-shot="15" id="lastShot" style="background:#000;">
+  <div class="shot-image">
+    <img src="图15.png" alt="shot15" onerror="this.style.display='none'">
+    <div class="shot-placeholder">
+      <div class="placeholder-num">IMG 15</div>
+      <div class="placeholder-label">仰望星空 · sky is limitless</div>
+    </div>
+  </div>
+  <div class="shot-overlay" style="background:rgba(0,0,0,0.15)"></div>
+  <div class="shot-gradient"></div>
+  <div class="shot-num">✦</div>
+  <div class="shot-caption">
+    <p class="caption-text">
+      「琴键有尽头。」
+      <span class="lb">「旷野没有。」</span>
+      <span class="lc">「而宇宙，更没有。」</span>
+    </p>
+    <div class="caption-line"></div>
+  </div>
+</section>
+
+<!-- ===== QUOTE SECTION ===== -->
+<section class="quote-section" id="quoteSection">
+  <div class="quote-content">
+    <div class="quote-mark">"</div>
+    <blockquote class="quote-text">
+      To be yourself in a world that is constantly trying<br>
+      to make you something else —<br>
+      is the greatest accomplishment.
+    </blockquote>
+    <div class="quote-attr">— Ralph Waldo Emerson</div>
+    <div class="quote-zh">在一个不断试图让你变成别人的世界里，做你自己——是最伟大的成就。</div>
+  </div>
+</section>
+
+<!-- ===== ENDING ===== -->
+<section class="ending" id="ending">
+  <div class="ending-content">
+    <div class="ending-title">The End</div>
+    <div class="ending-line"></div>
+    <div class="ending-zh">琴键之外，自有方向</div>
+    <div class="ending-line"></div>
+    <div class="ending-note">
+      AI-Assisted Visual Narrative · Assignment 1<br>
+      Data Storytelling · 2025
+    </div>
+  </div>
+</section>
+
+<script>
+// cursor
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+});
+
+// intro overlay + music start
+const introOverlay = document.getElementById('introOverlay');
+const bgm = document.getElementById('bgm');
+const musicBtn = document.getElementById('musicBtn');
+let musicMuted = false;
+
+introOverlay.addEventListener('click', () => {
+  bgm.volume = 0;
+  bgm.play().then(() => {
+    // fade in music
+    let v = 0;
+    const fadeIn = setInterval(() => {
+      v = Math.min(v + 0.02, 0.55);
+      bgm.volume = v;
+      if (v >= 0.55) clearInterval(fadeIn);
+    }, 80);
+  }).catch(() => {});
+  introOverlay.classList.add('hidden');
+  setTimeout(() => { introOverlay.style.display = 'none'; }, 1500);
+  musicBtn.classList.add('show');
+});
+
+function toggleMusic() {
+  musicMuted = !musicMuted;
+  bgm.muted = musicMuted;
+  musicBtn.classList.toggle('muted', musicMuted);
+  document.getElementById('musicLbl').textContent = musicMuted ? '已静音' : 'Sparkle · RADWIMPS';
+}
+
+// progress bar + white fade
+const progress = document.getElementById('progress');
+window.addEventListener('scroll', () => {
+  const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+  progress.style.width = pct + '%';
+
+  // white fade on last shot
+  const lastShot = document.getElementById('lastShot');
+  const rect = lastShot.getBoundingClientRect();
+  const fadeStart = -rect.height * 0.3;
+  if (rect.top < fadeStart) {
+    const frac = Math.min(1, (-rect.top - rect.height * 0.3) / (rect.height * 0.4));
+    document.getElementById('fadeWhite').style.opacity = frac;
+    // fade out music near end
+    if (!musicMuted) bgm.volume = Math.max(0, 0.55 * (1 - frac));
+  } else {
+    document.getElementById('fadeWhite').style.opacity = 0;
+    if (!musicMuted) bgm.volume = 0.55;
+  }
+});
+
+// intersection observer
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      if (entry.target.dataset.chapter) {
+        document.getElementById('chapterCounter').textContent =
+          'CH ' + entry.target.dataset.chapter + ' / 06';
+      }
+    }
+  });
+}, { threshold: 0.25 });
+
+document.querySelectorAll('.shot, .chapter-card, .ending, .quote-section').forEach(el => observer.observe(el));
+
+// keyboard navigation
+const sections = Array.from(document.querySelectorAll('.shot, .chapter-card, .opening, .ending'));
+let current = 0;
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+    current = Math.min(current + 1, sections.length - 1);
+    sections[current].scrollIntoView({ behavior: 'smooth' });
+  }
+  if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+    current = Math.max(current - 1, 0);
+    sections[current].scrollIntoView({ behavior: 'smooth' });
+  }
+});
+</script>
+</body>
+</html>
